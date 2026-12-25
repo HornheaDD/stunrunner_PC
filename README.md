@@ -1,5 +1,7 @@
 # S.T.U.N. Runner PC port
 
+<p align="center"><img src="docs/screenshots/title.jpg" width="560" alt="Title screen"></p>
+
 S.T.U.N. Runner as a native PC program, without MAME. The arcade's programs (game logic, 3D, drawing, sound) are translated to C
 and run on a small stand-in for the arcade board, with the HD graphics and 60 fps of [STUN HD60](https://github.com/HornheaDD/STUN_HD60), the MAME version, on top.
 
@@ -7,6 +9,13 @@ and run on a small stand-in for the arcade board, with the HD graphics and 60 fp
 - CRT look, scanlines, or a plain picture
 - Pad support with changeable buttons, pause menu, free play
 - Sound from translated sound code and the emulated sound chips
+
+## Screenshots
+| | |
+|---|---|
+| ![Canyon](docs/screenshots/canyon.jpg) | ![Tunnel with open sides](docs/screenshots/tunnel.jpg) |
+| ![Rocket base, with speed boost](docs/screenshots/rockets.jpg) | ![Space](docs/screenshots/space.jpg) |
+| ![CRT look](docs/screenshots/crt.jpg)<br>CRT look (C key) | ![Pause menu](docs/screenshots/menu.jpg)<br>Pause menu (P key) |
 
 ## Play
 Download one file from the [releases](https://github.com/HornheaDD/stunrunner_PC/releases/latest) and double-click it:
