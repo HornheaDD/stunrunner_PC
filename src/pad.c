@@ -5,14 +5,15 @@
 #include "crt.h"
 #include "extra.h"
 #include "ui.h"
+#define VERSION "1.0.1"     // also in package/app.rc
 // Everything that can be pressed is one bit: the SDL buttons, the two triggers, and the left stick used as arrows in the menu.
 enum { TRIG_L = SDL_GAMEPAD_BUTTON_COUNT, TRIG_R, INPUTS, ST_UP = INPUTS, ST_DOWN, ST_LEFT, ST_RIGHT };
 enum { FIRE1, FIRE2, FIRE3, START, COIN, PAUSE, SLOTS };
 static const char *const slot_key[SLOTS] = { "fire1", "fire2", "fire3", "start", "coin", "pause" };
 static const int slot_def[SLOTS] = { SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, TRIG_R, SDL_GAMEPAD_BUTTON_START, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER };
 static const unsigned slot_in[SLOTS] = { IN_FIRE, IN_FIRE, IN_FIRE, IN_START, IN_COIN, 0 };
-enum { R_RESUME, R_SLOT, R_INVERT = R_SLOT + SLOTS, R_DEAD, R_RESET, R_VOLUME, R_FULL, R_LOOK, R_WIDE, R_FREE, R_QUIT, ROWS };
-static const char *const row_name[ROWS] = { "Resume", "Fire", "Fire, 2nd button", "Fire, 3rd button", "Start", "Insert coin", "Pause", "Invert up/down", "Stick dead zone", "Reset pad buttons", "Volume", "Full screen", "Screen look", "Widescreen", "Free play", "Quit game" };
+enum { R_RESUME, R_SLOT, R_INVERT = R_SLOT + SLOTS, R_DEAD, R_RESET, R_VOLUME, R_FULL, R_HD, R_2D, R_60, R_LOOK, R_WIDE, R_FREE, R_QUIT, ROWS };
+static const char *const row_name[ROWS] = { "Resume", "Fire", "Fire, 2nd button", "Fire, 3rd button", "Start", "Insert coin", "Pause", "Invert up/down", "Stick dead zone", "Reset pad buttons", "Volume", "Full screen", "HD picture", "HD 2D graphics", "60 fps", "Screen look", "Widescreen", "Free play", "Quit game" };
 int menu_open; static int row, waiting, invert, dead = 30, free_play = 1, slot[SLOTS]; static SDL_Gamepad *pad; static Uint64 now_in, was_in; static char file[1200];
 #define BIT(i) ((Uint64)1 << (i))
 #define DPAD (BIT(SDL_GAMEPAD_BUTTON_DPAD_UP) | BIT(SDL_GAMEPAD_BUTTON_DPAD_DOWN) | BIT(SDL_GAMEPAD_BUTTON_DPAD_LEFT) | BIT(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
@@ -50,9 +51,9 @@ void pad_dpad(float *x, float *y) {
 
 void menu_toggle(void) { menu_open = !menu_open; waiting = 0; row = 0; if (!menu_open) pad_save(); }
 int menu_waiting(void) { return waiting; }
-static int step(int d) { if (row == R_INVERT) invert = !invert; else if (row == R_WIDE) return MENU_WIDE; else if (row == R_LOOK) crt_mode = (crt_mode + d + CRT_MODES) % CRT_MODES; else if (row == R_FREE) board_free_play(free_play = !free_play); else if (row == R_DEAD) dead = SDL_clamp(dead + 5 * d, 0, 50); else if (row == R_VOLUME) volume = SDL_clamp(volume + d, 0, 10), mute = 0; return MENU_NOTHING; }
+static int step(int d) { if (row == R_INVERT) invert = !invert; else if (row == R_HD) hd_on = !hd_on; else if (row == R_2D) hd_2d = !hd_2d; else if (row == R_60) it_on = !it_on; else if (row == R_WIDE) return MENU_WIDE; else if (row == R_LOOK) crt_mode = (crt_mode + d + CRT_MODES) % CRT_MODES; else if (row == R_FREE) board_free_play(free_play = !free_play); else if (row == R_DEAD) dead = SDL_clamp(dead + 5 * d, 0, 50); else if (row == R_VOLUME) volume = SDL_clamp(volume + d, 0, 10), mute = 0; return MENU_NOTHING; }
 static int choose(void) {
-	if (row == R_RESUME) menu_toggle(); else if (row < R_INVERT) waiting = pad != NULL; else if (row == R_INVERT || row == R_FREE || row == R_LOOK || row == R_WIDE) return step(1);
+	if (row == R_RESUME) menu_toggle(); else if (row < R_INVERT) waiting = pad != NULL; else if (row == R_INVERT || row == R_FREE || (row >= R_HD && row <= R_WIDE)) return step(1);
 	else if (row == R_VOLUME) mute = !mute; else if (row == R_RESET) defaults(), invert = 0, dead = 30; else if (row == R_DEAD) ; else return row == R_FULL ? MENU_FULLSCREEN : MENU_QUIT;
 	return MENU_NOTHING; }
 static void move(int d) { row = (row + d + ROWS) % ROWS; }
@@ -84,16 +85,16 @@ static const char *nice(int i) {
 #define SOFT RGBA(168, 172, 205, 255)
 #define ORANGE RGBA(255, 122, 26, 255)
 #define PINK RGBA(226, 38, 110, 255)
-enum { PX = 220, PW = 840, IN = 44, ROWH = 38 };                       // panel, its inner margin, height of a row
-static float row_y(int i) { return 162 + i * ROWH + (i >= R_SLOT ? 50 : 0) + (i >= R_VOLUME ? 40 : 0) + (i >= R_QUIT ? 12 : 0); }     // middle of the row
+enum { PX = 220, PW = 840, IN = 44, ROWH = 67 };                       // panel, its inner margin, height of two rows
+static float row_y(int i) { return 148 + i * ROWH / 2.0f + (i >= R_SLOT ? 46 : 0) + (i >= R_VOLUME ? 36 : 0) + (i >= R_QUIT ? 8 : 0); }     // middle of the row
 static void head(float y, const char *s) { ui_text(UI_HEAD, PX + IN, y, UI_LEFT, ORANGE, s); float x = PX + IN + ui_width(UI_HEAD, s) + 16; ui_box(x, y - 1, PX + PW - IN - x, 2, 0, RGBA(255, 122, 26, 130), RGBA(226, 38, 110, 0), true); }
 // a button as it looks on the pad: round and coloured for the four main ones, a small plate for the others. right = right edge, or the left edge when from_left; returns the width
 static float cap(float x, float y, const char *s, bool from_left) {
 	SDL_FColor c = RGBA(70, 74, 120, 255); bool letter = !s[1]; if (letter) c = *s == 'A' ? RGBA(52, 168, 83, 255) : *s == 'B' ? RGBA(222, 60, 54, 255) : *s == 'X' ? RGBA(48, 120, 230, 255) : *s == 'Y' ? RGBA(232, 168, 20, 255) : c;
-	float w = letter ? 30 : ui_width(UI_SMALL, s) + 26; if (!from_left) x -= w; SDL_FColor d = { c.r * 0.72f, c.g * 0.72f, c.b * 0.72f, 1 }; ui_box(x, y - 15, w, 30, letter ? 15 : 8, c, d, false); ui_text(UI_SMALL, x + w / 2, y, UI_MID, WHITE, s); return w; }
+	float w = letter ? 28 : ui_width(UI_SMALL, s) + 26; if (!from_left) x -= w; SDL_FColor d = { c.r * 0.72f, c.g * 0.72f, c.b * 0.72f, 1 }; ui_box(x, y - 14, w, 28, letter ? 14 : 8, c, d, false); ui_text(UI_SMALL, x + w / 2, y, UI_MID, WHITE, s); return w; }
 static void toggle(float right, float y, bool on) {
-	ui_text(UI_SMALL, right - 72, y, UI_RIGHT, on ? WHITE : SOFT, on ? "On" : "Off"); if (on) ui_box(right - 58, y - 14, 58, 28, 14, ORANGE, PINK, true); else ui_box(right - 58, y - 14, 58, 28, 14, RGBA(60, 62, 96, 255), RGBA(60, 62, 96, 255), true);
-	ui_box(on ? right - 26 : right - 55, y - 11, 22, 22, 11, WHITE, RGBA(214, 216, 232, 255), false); }
+	ui_text(UI_SMALL, right - 72, y, UI_RIGHT, on ? WHITE : SOFT, on ? "On" : "Off"); if (on) ui_box(right - 58, y - 13, 58, 26, 13, ORANGE, PINK, true); else ui_box(right - 58, y - 13, 58, 26, 13, RGBA(60, 62, 96, 255), RGBA(60, 62, 96, 255), true);
+	ui_box(on ? right - 24 : right - 54, y - 10, 20, 20, 10, WHITE, RGBA(214, 216, 232, 255), false); }
 static void slider(float right, float y, float v, const char *s) {
 	float w = 210, x = right - 76 - w; ui_box(x, y - 4, w, 8, 4, RGBA(60, 62, 96, 255), RGBA(60, 62, 96, 255), true); if (v > 0) ui_box(x, y - 4, SDL_max(w * v, 8), 8, 4, ORANGE, PINK, true);
 	ui_box(x + w * v - 10, y - 10, 20, 20, 10, WHITE, RGBA(214, 216, 232, 255), false); ui_text(UI_SMALL, right, y, UI_RIGHT, WHITE, s); }
@@ -102,15 +103,15 @@ void menu_draw(SDL_Renderer *r, float left) {
 	{ SDL_FRect all = { -2, -2, 1284 + 2 * left, 964 }; SDL_SetRenderDrawColor(r, 6, 4, 20, 145); SDL_RenderFillRect(r, &all); SDL_SetRenderDrawColor(r, 0, 0, 0, 255); }                      // the game steps back
 	for (int i = 4; i > 0; i--) ui_box(PX - 4 * i, 36 - 2 * i, PW + 8 * i, 888 + 7 * i, 26 + 4 * i, RGBA(0, 0, 0, 26), RGBA(0, 0, 0, 38), false);      // soft shadow
 	ui_box(PX - 2, 34, PW + 4, 892, 26, RGBA(255, 122, 26, 230), RGBA(96, 40, 190, 230), false); ui_box(PX, 36, PW, 888, 24, RGBA(34, 20, 62, 255), RGBA(13, 13, 34, 255), false);
-	ui_text(UI_TITLE, PX + IN + 2, 88, UI_LEFT, RGBA(0, 0, 0, 120), "PAUSED"); ui_text(UI_TITLE, PX + IN, 85, UI_LEFT, WHITE, "PAUSED");
+	ui_text(UI_TITLE, PX + IN + 2, 88, UI_LEFT, RGBA(0, 0, 0, 120), "PAUSED"); ui_text(UI_TITLE, PX + IN, 85, UI_LEFT, WHITE, "PAUSED"); ui_text(UI_SMALL, PX + IN + ui_width(UI_TITLE, "PAUSED") + 18, 94, UI_LEFT, RGBA(120, 122, 150, 255), "v" VERSION);
 	const char *n = pad ? SDL_GetGamepadName(pad) : NULL; bool ok = pad != NULL;
 	if (pad) snprintf(b, sizeof b, "%.34s", n ? n : "Game pad"); else { int k = 0; SDL_JoystickID *l = SDL_GetJoysticks(&k); const char *j = k ? SDL_GetJoystickNameForID(l[0]) : NULL; if (k) snprintf(b, sizeof b, "Not a known pad: %.20s", j ? j : "unnamed"); else snprintf(b, sizeof b, "No pad connected"); SDL_free(l); }
 	ui_text(UI_SMALL, right, 86, UI_RIGHT, SOFT, b); { float x = right - ui_width(UI_SMALL, b) - 20; SDL_FColor c = ok ? RGBA(70, 210, 110, 255) : RGBA(120, 122, 150, 255); ui_box(x, 81, 10, 10, 5, c, c, false); }
-	head(row_y(R_SLOT) - 40, "CONTROLS"); head(row_y(R_VOLUME) - 40, "PICTURE & SOUND");
-	bar = was ? bar + (row_y(row) - bar) * 0.4f : row_y(row); was = 1; ui_box(PX + 20, bar - 19, PW - 40, 38, 10, RGBA(240, 104, 28, 255), RGBA(124, 22, 100, 255), true);
+	head(row_y(R_SLOT) - 37, "CONTROLS"); head(row_y(R_VOLUME) - 34, "PICTURE & SOUND");
+	bar = was ? bar + (row_y(row) - bar) * 0.4f : row_y(row); was = 1; ui_box(PX + 20, bar - 17, PW - 40, 34, 10, RGBA(240, 104, 28, 255), RGBA(124, 22, 100, 255), true);
 	for (int i = 0; i < ROWS; i++) { float y = row_y(i); bool on = i == row; ui_text(UI_TEXT, PX + IN, y, UI_LEFT, on ? WHITE : RGBA(226, 228, 244, 255), row_name[i]);
 		if (i >= R_SLOT && i < R_INVERT) { if (waiting && on) ui_text(UI_SMALL, right, y, UI_RIGHT, WHITE, "Press a button..."); else cap(right, y, nice(slot[i - R_SLOT]), false); }
-		else if (i == R_INVERT) toggle(right, y, invert); else if (i == R_WIDE) toggle(right, y, wide_on); else if (i == R_FREE) toggle(right, y, free_play); else if (i == R_FULL) toggle(right, y, (SDL_GetWindowFlags(SDL_GetRenderWindow(r)) & SDL_WINDOW_FULLSCREEN) != 0);
+		else if (i == R_INVERT) toggle(right, y, invert); else if (i == R_HD) toggle(right, y, hd_on); else if (i == R_2D) toggle(right, y, hd_2d); else if (i == R_60) toggle(right, y, it_on); else if (i == R_WIDE) toggle(right, y, wide_on); else if (i == R_FREE) toggle(right, y, free_play); else if (i == R_FULL) toggle(right, y, (SDL_GetWindowFlags(SDL_GetRenderWindow(r)) & SDL_WINDOW_FULLSCREEN) != 0);
 		else if (i == R_DEAD) snprintf(b, sizeof b, "%d%%", dead), slider(right, y, dead / 50.0f, b); else if (i == R_VOLUME) snprintf(b, sizeof b, mute ? "Off" : "%d", volume), slider(right, y, mute ? 0 : volume / 10.0f, b);
 		else if (i == R_LOOK) { SDL_FColor c = on ? WHITE : SOFT; ui_arrow(right - 8, y, 13, c); ui_arrow(right - 202, y, -13, c); snprintf(b, sizeof b, "%s", crt_name()); if (b[0] >= 'a' && b[0] <= 'z') b[0] -= 32; ui_text(UI_SMALL, right - 105, y, UI_MID, WHITE, b); } }
 	const float fy = 890; ui_box(PX + IN, fy - 27, PW - 2 * IN, 1.5f, 0, RGBA(168, 172, 205, 70), RGBA(168, 172, 205, 70), true);

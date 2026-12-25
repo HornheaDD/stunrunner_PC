@@ -48,7 +48,8 @@ Goal: standalone PC game. User's decision (2026-12-23): translate the original c
   read yet (header wait value 0x4000) -> lockup -> the game's own reboot.
 - Checks: ITCHECK=1 (t=0 copy vs real frame): 29,247 of 29,304 identical, the other 57 are about one per run (seed 0: flip 133, not investigated).
   60.0 different pictures/s in play (IT=0: 20). Window: 60.2 fps, 1 late of 1800. env for headless: HD=1, IT=0, STOCK=1, F0=first picture.
-- Keys: H = HD, Y = HD 2D graphics, 6 = 60 fps (saved in video.txt next to settings.nv).
+- Keys: H = HD, Y = HD 2D graphics, 6 = 60 fps (saved in video.txt next to settings.nv). Also in the pause menu since 1.0.1.
+- Version number: `VERSION` in src/pad.c (shown in the pause menu) and package/app.rc.
 
 ## Milestone 5 DONE (2026-12-24): sound
 - tools/snd2c.py: 6502 program (private/snd.bin = 136070-2123.10c) -> src/gen/snd_gen.c (3555 instructions). Runtime src/snd6502.h. Addresses that were not translated are run

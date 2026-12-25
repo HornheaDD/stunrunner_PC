@@ -15,8 +15,8 @@ static bool any_size(SDL_DisplayID d, SDL_Rect *r) { return false; }
 static void key(SDL_Keycode k) { SDL_Event e; SDL_zero(e); e.type = SDL_EVENT_KEY_DOWN; e.key.key = k; e.key.down = true; SDL_PushEvent(&e); }
 static bool shown(SDL_Renderer *r) {
 	static long f, at; static int k; static Uint64 last; static double sum; static int cnt; if (!at) { at = atol(getenv("AT")); } f++;
-	static const char *const name[] = { "hd-crt", "hd-lines", "hd-off", "arcade-crt", "arcade-lines", "arcade-off", "menu", "after" };
+	static const char *const name[] = { "hd-crt", "hd-lines", "hd-off", "arcade-crt", "arcade-lines", "arcade-off", "menu", "menu-hd", "menu-no-hd2d", "after" };
 	if (f > at + 4 && (f - at) % 12 == 10) { char b[600]; snprintf(b, sizeof b, "%s/%s.bmp", getenv("SHOTS"), name[k]); SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED); SDL_Surface *s = SDL_RenderReadPixels(r, NULL); set_shape(0); SDL_SaveBMP(s, b); printf("%-13s %s %dx%d\n", name[k], crt_name(), s->w, s->h); SDL_DestroySurface(s);
-		if (++k == 8) exit(0); if (k == 3) key(SDLK_H); if (k == 6) key(SDLK_P); else if (k == 7) key(SDLK_P); else key(SDLK_C); }
+		if (++k == 10) exit(0); if (k == 3) key(SDLK_H); if (k == 6) key(SDLK_P); else if (k == 7) { for (int i = 0; i < 12; i++) key(SDLK_DOWN); key(SDLK_RETURN); } else if (k == 8) { key(SDLK_DOWN); key(SDLK_RETURN); } else if (k == 9) key(SDLK_P); else key(SDLK_C); }
 	return SDL_RenderPresent(r); }
 int main(int c, char **v) { return game_main(c, v); }

@@ -2,7 +2,7 @@
 #pragma once
 #include <SDL3/SDL.h>
 enum { MENU_NOTHING, MENU_WIDE, MENU_FULLSCREEN, MENU_QUIT };
-extern int volume, mute, menu_open;                     // volume and mute belong to main.c
+extern int volume, mute, hd_on, menu_open;              // volume, mute and hd_on (HD picture) belong to main.c
 void pad_load(const char *file), pad_save(void);        // the layout, a small text file
 void pad_event(const SDL_Event *e);                     // pads coming and going
 int pad_update(void);                                   // once per picture, after the events: opens, closes and works the menu

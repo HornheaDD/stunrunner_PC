@@ -36,6 +36,8 @@ Linux: the file must be allowed to run (file properties, or `chmod +x`). Any 64-
 Windows: the program is not signed, so Windows may show a warning the first time ("More info", then "Run anyway").
 Settings, scores and pictures are in `~/.local/share/stunrunner-pc` or `%APPDATA%\stunrunner-pc`.
 
+The pause menu (P, or the left bumper) has all picture settings, also for pads: HD picture, HD 2D graphics, 60 fps, screen look, widescreen. They can be changed while playing and are remembered.
+
 Keys: 1 or Enter start, arrows steer, Ctrl or Space fire, P pause menu, F11 full screen, W widescreen, C screen look, H HD on/off,
 Y HD 2D graphics, 6 = 60 fps on/off, M sound, - and + volume, 5 coin (free play off), Esc quit.
 

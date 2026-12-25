@@ -15,7 +15,7 @@
 #include "hdbuild.h"
 static SDL_Window *win; static SDL_Renderer *ren;
 void board_fatal(const char *f, ...) { char b[400]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); fprintf(stderr, "%s (frame %ld)\n", b, board_frames); SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "S.T.U.N. Runner", b, win); exit(3); }
-static SDL_AudioStream *au; int mute, volume = 10; static double fill = 2400; static long gaps; static int low = 1 << 30, calls;
+static SDL_AudioStream *au; int mute, volume = 10, hd_on = 1; static double fill = 2400; static long gaps; static int low = 1 << 30, calls;
 // The game makes sound at the speed of its own clock, the sound card plays at its own: keep about 50 ms waiting by playing up to 0.5% faster or slower.
 static void sound(void) {
 	static float b[SND_RATE]; int k = snd_samples(b, SND_RATE); if (!au) return; int q = SDL_GetAudioStreamQueued(au) / 4;
@@ -105,8 +105,8 @@ int main(int argc, char **argv) {
 	SDL_Texture *lo = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, WIDE_W, SCREEN_H); SDL_SetTextureScaleMode(lo, SDL_SCALEMODE_LINEAR);
 	set_shape(0); if (!start_game(argc > 1 ? argv[1] : NULL, base, pref, nv)) { SDL_Quit(); return 0; }
 	char pk[1100]; { const char *home = SDL_GetUserFolder(SDL_FOLDER_HOME); snprintf(pk, sizeof pk, "%shdpack", pref); if (inside_pack_n) pk[0] = 0; else { if (!exists(pk)) snprintf(pk, sizeof pk, "%shdpack", base); if (!exists(pk)) snprintf(pk, sizeof pk, "%s../private/hdpack", base); if (!exists(pk)) snprintf(pk, sizeof pk, "%smame/hdpack/pack", home ? home : ""); if (!exists(pk)) snprintf(pk, sizeof pk, "%s.local/share/stun60-hd/hdpack", home ? home : ""); } }   // HD pictures: ours, or those of the MAME version
-	int hd = 1, nimg = hd_init(pk, 3, 5); fprintf(stderr, "%d HD images\n", nimg); hdbuild_start(board_main_rom(), pref);
-	char opt[1200]; snprintf(opt, sizeof opt, "%svideo.txt", pref); { FILE *f = fopen(opt, "r"); if (f) { if (fscanf(f, "%d %d %d", &hd, &hd_2d, &it_on) != 3) hd = hd_2d = it_on = 1; if (fscanf(f, "%d %d", &mute, &volume) != 2 || volume < 0 || volume > 10) mute = 0, volume = 10; if (fscanf(f, "%d", &crt_mode) != 1 || crt_mode < 0 || crt_mode >= CRT_MODES) crt_mode = CRT_FULL; if (fscanf(f, "%d", &wide_on) != 1) wide_on = 1; fclose(f); } else wide_on = 1; } set_shape(1);
+	int nimg = hd_init(pk, 3, 5); fprintf(stderr, "%d HD images\n", nimg); hdbuild_start(board_main_rom(), pref);
+	char opt[1200]; snprintf(opt, sizeof opt, "%svideo.txt", pref); { FILE *f = fopen(opt, "r"); if (f) { if (fscanf(f, "%d %d %d", &hd_on, &hd_2d, &it_on) != 3) hd_on = hd_2d = it_on = 1; if (fscanf(f, "%d %d", &mute, &volume) != 2 || volume < 0 || volume > 10) mute = 0, volume = 10; if (fscanf(f, "%d", &crt_mode) != 1 || crt_mode < 0 || crt_mode >= CRT_MODES) crt_mode = CRT_FULL; if (fscanf(f, "%d", &wide_on) != 1) wide_on = 1; fclose(f); } else wide_on = 1; } set_shape(1);
 	snprintf(nv, sizeof nv, "%spad.txt", pref); pad_load(nv);
 	SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512"); if (SDL_InitSubSystem(SDL_INIT_AUDIO)) { SDL_AudioSpec as = { SDL_AUDIO_F32, 1, SND_RATE }; au = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &as, NULL, NULL); if (au) SDL_ResumeAudioStreamDevice(au); }
 	if (!au) fprintf(stderr, "no sound: %s\n", SDL_GetError());
@@ -116,18 +116,18 @@ int main(int argc, char **argv) {
 	while (run) { SDL_Event e;
 		while (SDL_PollEvent(&e)) switch (e.type) {
 			case SDL_EVENT_QUIT: run = 0; break;
-			case SDL_EVENT_KEY_DOWN: if (e.key.repeat) break; if (menu_waiting()) { menu_key(e.key.key); break; } if (e.key.key == SDLK_ESCAPE) run = 0; if (e.key.key == SDLK_P) { menu_toggle(); break; } if (e.key.key == SDLK_H) hd = !hd; if (e.key.key == SDLK_Y) hd_2d = !hd_2d; if (e.key.key == SDLK_6) it_on = !it_on; if (e.key.key == SDLK_W) command(MENU_WIDE); if (e.key.key == SDLK_C) crt_mode = (crt_mode + 1) % CRT_MODES; if (e.key.key == SDLK_M) mute = !mute;
+			case SDL_EVENT_KEY_DOWN: if (e.key.repeat) break; if (menu_waiting()) { menu_key(e.key.key); break; } if (e.key.key == SDLK_ESCAPE) run = 0; if (e.key.key == SDLK_P) { menu_toggle(); break; } if (e.key.key == SDLK_H) hd_on = !hd_on; if (e.key.key == SDLK_Y) hd_2d = !hd_2d; if (e.key.key == SDLK_6) it_on = !it_on; if (e.key.key == SDLK_W) command(MENU_WIDE); if (e.key.key == SDLK_C) crt_mode = (crt_mode + 1) % CRT_MODES; if (e.key.key == SDLK_M) mute = !mute;
 				if (e.key.key == SDLK_MINUS || e.key.key == SDLK_KP_MINUS) volume = SDL_max(volume - 1, 0); if (e.key.key == SDLK_EQUALS || e.key.key == SDLK_PLUS || e.key.key == SDLK_KP_PLUS) volume = SDL_min(volume + 1, 10), mute = 0;
 				if (e.key.key == SDLK_F11 || (e.key.key == SDLK_RETURN && e.key.mod & SDL_KMOD_ALT)) { fullscreen(); break; }
 				if (menu_open) { if (command(menu_key(e.key.key))) run = 0; } break;
 			case SDL_EVENT_GAMEPAD_ADDED: case SDL_EVENT_GAMEPAD_REMOVED: pad_event(&e); break; }
 		if (command(pad_update())) run = 0;
 		long bf = board_frames; Uint64 w0 = SDL_GetTicksNS(); read_input(); if (!menu_open) { board_run_frame(); sound(); n++; }
-		int pw, ph; const uint32_t *pic = hd ? hd_picture_async(&pw, &ph) : 0; if (!hd) hd_flush(); int lores = !pic; if (lores) pic = lo_picture(&pw, &ph); SDL_Texture *t = lores ? lo : tex; Uint64 w1 = SDL_GetTicksNS() - w0; work += w1; if (n > 60 && w1 > worst) worst = w1;
-		SDL_FRect src = { 0, 0, (float)pw, (float)ph }; SDL_Rect up = { 0, 0, pw, ph }; SDL_UpdateTexture(t, &up, pic, pw * 4); SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); float pic_w = pw * (hd && !lores ? 1 : 3) > 1536 ? area_w() : 1280; SDL_FRect at = { (area_w() - pic_w) / 2, 0, pic_w, 960 }, dst; bool okr = SDL_GetRenderLogicalPresentationRect(ren, &dst); { float k = dst.w / area_w(); dst.x += at.x * k; dst.w = at.w * k; }
+		int pw, ph; const uint32_t *pic = hd_on ? hd_picture_async(&pw, &ph) : 0; if (!hd_on) hd_flush(); int lores = !pic; if (lores) pic = lo_picture(&pw, &ph); SDL_Texture *t = lores ? lo : tex; Uint64 w1 = SDL_GetTicksNS() - w0; work += w1; if (n > 60 && w1 > worst) worst = w1;
+		SDL_FRect src = { 0, 0, (float)pw, (float)ph }; SDL_Rect up = { 0, 0, pw, ph }; SDL_UpdateTexture(t, &up, pic, pw * 4); SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren); float pic_w = pw * (hd_on && !lores ? 1 : 3) > 1536 ? area_w() : 1280; SDL_FRect at = { (area_w() - pic_w) / 2, 0, pic_w, 960 }, dst; bool okr = SDL_GetRenderLogicalPresentationRect(ren, &dst); { float k = dst.w / area_w(); dst.x += at.x * k; dst.w = at.w * k; }
 		if (!okr || !crt_draw(ren, t, pic, pw, ph, lores ? ph : ph / 5, dst)) SDL_RenderTexture(ren, t, &src, &at); menu_draw(ren, (area_w() - 1280) / 2); draw_note(); SDL_RenderPresent(ren);
 		next += F * (board_frames - bf > 1 ? board_frames - bf : 1); Uint64 now = SDL_GetTicksNS(); if (now < next) SDL_DelayPrecise(next - now); else if (now > next + 100000000) { next = now; late++; } else if (now > next + 2000000) late++;
 		if (limit && n >= limit) run = 0; }
 	double s = (SDL_GetTicksNS() - t0) * 1e-9; if (limit) printf("%ld frames in %.2f s = %.2f fps, %ld late, work per picture %.1f ms (worst %.1f)\n", n, s, n / s, late, work / 1e6 / n, worst / 1e6), printf("sound: %.0f ms waiting on average, never less than %.0f, ran dry %ld times (the first one is the start), %lu commands lost\n", fill / 48, low / 48.0, gaps, snd_lost);
-	{ FILE *f = fopen(opt, "w"); if (f) { fprintf(f, "%d %d %d\n%d %d\n%d\n%d\n", hd, hd_2d, it_on, mute, volume, crt_mode, wide_on); fclose(f); } }
+	{ FILE *f = fopen(opt, "w"); if (f) { fprintf(f, "%d %d %d\n%d %d\n%d\n%d\n", hd_on, hd_2d, it_on, mute, volume, crt_mode, wide_on); fclose(f); } }
 	hdbuild_stop(); pad_save(); board_save(); SDL_Quit(); return 0; }
